@@ -3,19 +3,16 @@ package com.example.sport.core.data
 import androidx.room.withTransaction
 import com.example.sport.core.data.template.RoutineTemplate
 import com.example.sport.core.database.SportDatabase
-import com.example.sport.core.database.dao.DietDao
 import com.example.sport.core.database.dao.ExerciseDao
 import com.example.sport.core.database.dao.MediaDao
 import com.example.sport.core.database.entity.ExerciseEntity
 import com.example.sport.core.database.entity.RoutineExerciseEntity
 import com.example.sport.core.database.entity.WorkoutRoutineEntity
 import com.example.sport.core.database.query.ExerciseFilter
-import com.example.sport.core.database.relation.DietPlanWithMeals
 import com.example.sport.core.database.relation.ExerciseDetails
 import com.example.sport.core.database.relation.RoutineDayWithExercises
 import com.example.sport.core.database.relation.RoutineWithDays
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
@@ -133,36 +130,4 @@ class ExerciseRepository @Inject constructor(
 
     suspend fun setFavorite(exerciseId: String, favorite: Boolean) =
         exerciseDao.setFavorite(exerciseId, favorite, Instant.now(clock))
-}
-
-/** Piano alimentare attivo con i pasti già spuntati nel giorno. */
-data class NutritionDay(
-    val date: LocalDate,
-    val plan: DietPlanWithMeals,
-    val consumedMealIds: Set<Long>,
-) {
-    private val consumedMeals get() = plan.meals.filter { it.meal.id in consumedMealIds }
-    val consumedCaloriesKcal: Double get() = consumedMeals.sumOf { it.totalCaloriesKcal }
-    val consumedProteinG: Double get() = consumedMeals.sumOf { it.totalProteinG }
-    val consumedCarbsG: Double get() = consumedMeals.sumOf { it.totalCarbsG }
-    val consumedFatG: Double get() = consumedMeals.sumOf { it.totalFatG }
-}
-
-@Singleton
-class NutritionRepository @Inject constructor(
-    private val dietDao: DietDao,
-    private val clock: Clock,
-) {
-    fun today(): LocalDate = LocalDate.now(clock)
-
-    fun observeToday(): Flow<NutritionDay?> = observeDay(today())
-
-    /** Piano attivo e pasti del piano spuntati nel giorno [date] (null se non c'è un piano attivo). */
-    fun observeDay(date: LocalDate): Flow<NutritionDay?> =
-        combine(dietDao.observeActivePlanWithMeals(), dietDao.observeLogsForDate(date)) { plan, logs ->
-            plan?.let { NutritionDay(date, it, logs.map { log -> log.mealId }.toSet()) }
-        }
-
-    suspend fun setMealConsumed(mealId: Long, consumed: Boolean, date: LocalDate = today()) =
-        dietDao.setMealConsumed(mealId, date, consumed, Instant.now(clock))
 }

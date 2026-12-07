@@ -2,6 +2,7 @@ package com.example.sport.core.database.converter
 
 import androidx.room.TypeConverter
 import com.example.sport.core.model.MachineSetupParam
+import com.example.sport.core.model.SessionRecord
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -30,6 +31,8 @@ class Converters {
     private val stringListSerializer: KSerializer<List<String>> = ListSerializer(String.serializer())
     private val setupParamsSerializer: KSerializer<List<MachineSetupParam>> =
         ListSerializer(MachineSetupParam.serializer())
+    private val sessionRecordsSerializer: KSerializer<List<SessionRecord>> =
+        ListSerializer(SessionRecord.serializer())
 
     @TypeConverter
     fun instantToEpochMillis(value: Instant): Long = value.toEpochMilli()
@@ -71,4 +74,12 @@ class Converters {
     @TypeConverter
     fun jsonToSetupParams(value: String): List<MachineSetupParam> =
         SportJson.decodeFromString(setupParamsSerializer, value)
+
+    @TypeConverter
+    fun sessionRecordsToJson(value: List<SessionRecord>): String =
+        SportJson.encodeToString(sessionRecordsSerializer, value)
+
+    @TypeConverter
+    fun jsonToSessionRecords(value: String): List<SessionRecord> =
+        SportJson.decodeFromString(sessionRecordsSerializer, value)
 }

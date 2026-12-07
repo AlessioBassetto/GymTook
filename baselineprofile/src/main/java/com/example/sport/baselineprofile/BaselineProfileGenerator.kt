@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 
 /**
  * Percorso critico dell'app per il baseline profile: avvio a freddo su "Oggi", libreria esercizi
- * con scorrimento (la lista più lunga), progressi, dieta e schede. Le classi toccate qui vengono
+ * con scorrimento (la lista più lunga), progressi, calendario e schede. Le classi toccate qui vengono
  * compilate in anticipo: avvio e primo scroll senza scatti anche sui telefoni lenti.
  */
 @RunWith(AndroidJUnit4::class)
@@ -40,7 +40,7 @@ class BaselineProfileGenerator {
         flingList()
         openSection("Progressi")
         flingList()
-        openSection("Dieta")
+        openSection("Calendario")
         openSection("Schede")
         openSection("Oggi")
     }

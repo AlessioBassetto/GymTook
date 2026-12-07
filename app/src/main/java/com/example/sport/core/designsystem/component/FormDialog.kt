@@ -55,7 +55,7 @@ fun FormDialog(
             Column(Modifier.padding(24.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(16.dp))
-                // Moduli lunghi (es. un alimento con i macro): scorre il contenuto, i pulsanti restano visibili.
+                // Moduli lunghi: scorre il contenuto, i pulsanti restano visibili.
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
                 Spacer(Modifier.height(24.dp))
                 Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -5,14 +5,15 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.sport.core.data.PersonalRecordRepository
+import com.example.sport.core.database.entity.AppMetadataEntity
 import com.example.sport.core.database.entity.ExerciseUserVideoEntity
+import com.example.sport.core.database.migration.REMOVED_DIET_TABLES
+import com.example.sport.core.model.SessionRecordKind
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertFalse
 import com.example.sport.core.database.migration.MANUAL_MIGRATIONS
 import com.example.sport.core.database.seed.AssetExerciseCatalogSource
-import com.example.sport.core.database.seed.AssetFoodCatalogSource
-import com.example.sport.core.database.seed.FoodCatalogSeedResult
-import com.example.sport.core.database.seed.FoodCatalogSeeder
-import com.example.sport.core.database.entity.MealEntryEntity
-import com.example.sport.core.model.MealType
 import java.time.LocalDate
 import com.example.sport.core.database.seed.CatalogSeedResult
 import com.example.sport.core.database.seed.ExerciseCatalogSeeder
@@ -285,22 +286,11 @@ class MigrationTest {
     }
 
     @Test
-    fun v5ToV6_addsTheSpeedAndTheDiary_keepingPlansAndHistory() = runTest {
+    fun v5ToV7_addsTheSpeed_keepingTheHistory_andDropsTheDiet() = runTest {
         createDatabase(version = 5) { db ->
             val start = T0.toEpochMilli()
             val end = T0.plusSeconds(30 * 60).toEpochMilli()
-            db.execSQL(
-                """
-                INSERT INTO exercises (id, name, name_en, aliases, search_text, equipment, primary_muscle,
-                    primary_muscle_group, tracking_type, category, mechanic, force, level, is_unilateral, instructions,
-                    key_points, common_mistakes, content_locale, supports_machine_setup, setup_param_hints,
-                    default_rest_seconds, is_custom, is_favorite, is_hidden, is_retired, catalog_version,
-                    created_at, updated_at)
-                VALUES ('walking_treadmill', 'Camminata in salita sul tapis roulant', 'Walking, Treadmill', '[]', 'tapis',
-                    'CARDIO_MACHINE', 'CARDIO', 'CARDIO_FULL_BODY', 'INCLINE_TIME', 'CARDIO', NULL, NULL, 'BEGINNER', 0,
-                    '[]', '[]', '[]', 'it', 0, '[]', 60, 0, 0, 0, 0, 4, $start, $start)
-                """.trimIndent(),
-            )
+            insertCatalogExercise(db, "walking_treadmill", "Camminata in salita sul tapis roulant", "INCLINE_TIME", catalogVersion = 4)
             db.execSQL(
                 "INSERT INTO workout_sessions (id, routine_id, routine_day_id, title, status, started_at, ended_at, body_weight_kg, notes) " +
                     "VALUES (1, NULL, NULL, 'Cardio', 'COMPLETED', $start, $end, NULL, NULL)",
@@ -328,41 +318,126 @@ class MigrationTest {
             .allowMainThreadQueries()
             .build()
         try {
-            // Apertura = MIGRATION_5_6 + validazione dello schema v6 da parte di Room.
+            // Apertura = MIGRATION_5_6 + MIGRATION_6_7 + validazione dello schema v7 da parte di Room.
             val set = db.workoutSessionDao().getSets(1).single()
             assertEquals(10.0, set.inclinePercent!!, 0.0)
             assertNull("Le serie esistenti non hanno una velocità", set.speedKmh)
             db.workoutSessionDao().updateSetSpeed(1, 5.5)
             assertEquals(5.5, db.workoutSessionDao().getSets(1).single().speedKmh!!, 0.0)
-            assertEquals("Il piano alimentare resta", 2600, db.dietDao().getPlan(1)!!.targetCaloriesKcal)
-
-            // Primo avvio: il catalogo dei piatti italiani entra nella tabella nuova; il diario funziona.
-            val seeded = FoodCatalogSeeder(
-                foodDao = db.foodDao(),
-                source = AssetFoodCatalogSource(context, Dispatchers.IO),
-                clock = Clock.fixed(T0, ZoneOffset.UTC),
-                applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            ).seedIfNeeded()
-            assertTrue(seeded is FoodCatalogSeedResult.Installed)
-            val pasta = db.foodDao().getFood("cat:pasta_al_pomodoro")!!
-            val entryId = db.foodDao().insertEntry(
-                MealEntryEntity(
-                    date = LocalDate.of(2026, 11, 26),
-                    mealType = MealType.LUNCH,
-                    foodItemId = pasta.id,
-                    name = pasta.name,
-                    grams = 280.0,
-                    kcalPer100g = pasta.kcalPer100g,
-                    proteinPer100g = pasta.proteinPer100g,
-                    carbsPer100g = pasta.carbsPer100g,
-                    fatPer100g = pasta.fatPer100g,
-                    createdAt = T0,
-                ),
-            )
-            assertEquals(280.0, db.foodDao().getEntry(entryId)!!.grams, 0.0)
+            assertEquals("Lo storico resta", "Cardio", db.workoutSessionDao().getSession(1)!!.title)
+            assertTrue("La dieta non c'è più", db.tableNames().none { it in REMOVED_DIET_TABLES })
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun v6ToV7_dropsTheDiet_keepsWorkoutsAndBody_thenComputesTheRecords() = runTest {
+        val day = 86_400_000L
+        createDatabase(version = 6) { db ->
+            val start = T0.toEpochMilli()
+            insertCatalogExercise(db, "barbell_bench_press", "Panca piana con bilanciere", "WEIGHT_REPS", catalogVersion = 5)
+            // Due allenamenti: il secondo supera il carico massimo del primo.
+            listOf(1L to 100.0, 2L to 102.5).forEachIndexed { index, (id, kg) ->
+                val begin = start + index * 2 * day
+                db.execSQL(
+                    "INSERT INTO workout_sessions (id, routine_id, routine_day_id, title, status, started_at, ended_at, body_weight_kg, notes, calories_burned) " +
+                        "VALUES ($id, NULL, NULL, 'Petto', 'COMPLETED', $begin, ${begin + 3_600_000}, 80.0, NULL, 250)",
+                )
+                db.execSQL(
+                    "INSERT INTO session_exercises (id, session_id, exercise_id, routine_exercise_id, position, superset_group, " +
+                        "rest_seconds, machine_setup_id, machine_setup, replaced_exercise_id, notes) " +
+                        "VALUES ($id, $id, 'barbell_bench_press', NULL, 0, NULL, 120, NULL, '[]', NULL, NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO exercise_sets (id, session_exercise_id, set_index, set_type, weight_kg, reps, rpe, rir, " +
+                        "duration_seconds, distance_meters, incline_percent, speed_kmh, is_completed, completed_at, notes) " +
+                        "VALUES ($id, $id, 0, 'WORKING', $kg, 5, NULL, NULL, NULL, NULL, NULL, NULL, 1, $begin, NULL)",
+                )
+            }
+            db.execSQL("INSERT INTO body_weight_entries (date, weight_kg, body_fat_percent, note, recorded_at) VALUES (20394, 80.0, NULL, NULL, $start)")
+            db.execSQL("INSERT INTO body_profile (id, height_cm, birth_year, sex, updated_at) VALUES (1, 180.0, 1990, 'MALE', $start)")
+            // Tutta la sezione dieta della 1.0.5: piano con pasto e spunta, catalogo, ricetta, diario.
+            db.execSQL(
+                "INSERT INTO diet_plans (id, name, is_active, target_calories_kcal, target_protein_g, target_carbs_g, target_fat_g, " +
+                    "notes, created_at, updated_at) VALUES (1, 'Massa', 1, 2600, 160.0, 320.0, 70.0, NULL, $start, $start)",
+            )
+            db.execSQL("INSERT INTO meals (id, diet_plan_id, meal_type, name, position, time_of_day, notes) VALUES (1, 1, 'LUNCH', NULL, 0, NULL, NULL)")
+            db.execSQL("INSERT INTO meal_logs (meal_id, date, consumed_at, note) VALUES (1, 20394, $start, NULL)")
+            db.execSQL(
+                "INSERT INTO food_items (id, name, brand, category, source, kcal_per_100g, protein_per_100g, carbs_per_100g, " +
+                    "fat_per_100g, default_grams, search_text, catalog_version, created_at, updated_at) " +
+                    "VALUES ('custom:1', 'Pasta al tonno', NULL, 'FIRST_COURSES', 'RECIPE', 180.0, 9.0, 25.0, 5.0, 250.0, 'pasta tonno', NULL, $start, $start)",
+            )
+            db.execSQL(
+                "INSERT INTO food_recipe_ingredients (id, recipe_id, ingredient_id, name, grams, kcal_per_100g, protein_per_100g, " +
+                    "carbs_per_100g, fat_per_100g, position) VALUES (1, 'custom:1', NULL, 'Pasta', 80.0, 353.0, 12.0, 71.0, 1.5, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO meal_entries (id, date, meal_type, food_item_id, name, brand, grams, kcal_per_100g, protein_per_100g, " +
+                    "carbs_per_100g, fat_per_100g, created_at) VALUES (1, 20394, 'LUNCH', 'custom:1', 'Pasta al tonno', NULL, 200.0, 180.0, 9.0, 25.0, 5.0, $start)",
+            )
+            db.execSQL("INSERT INTO app_metadata (`key`, `value`) VALUES ('food_catalog_version', '3')")
+        }
+
+        val db = Room.databaseBuilder(context, SportDatabase::class.java, databaseName)
+            .addMigrations(*MANUAL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            // Apertura = MIGRATION_6_7 + validazione dello schema v7 da parte di Room.
+            assertTrue("Nessuna tabella della dieta resta", db.tableNames().none { it in REMOVED_DIET_TABLES })
+            assertNull(db.personalRecordDao().getMetadata("food_catalog_version"))
+
+            val sessions = db.workoutSessionDao().observeCompletedSessionSummaries(10).first()
+            assertEquals("Gli allenamenti restano", listOf(2L, 1L), sessions.map { it.id })
+            assertEquals(listOf(250, 250), sessions.map { it.caloriesBurned })
+            assertEquals(102.5, db.workoutSessionDao().getSets(2).single().weightKg!!, 0.0)
+            assertEquals(80.0, db.bodyWeightDao().getLatest()!!.weightKg, 0.0)
+            assertEquals(180f, db.bodyProfileDao().get()!!.heightCm!!, 0f)
+            val beforeBackfill = db.workoutSessionDao().getSession(2)!!
+            assertFalse("Dopo la migrazione nessun record è ancora calcolato", beforeBackfill.hasPersonalRecord)
+            assertTrue(beforeBackfill.personalRecords.isEmpty())
+
+            // Primo avvio dopo l'aggiornamento: i record si calcolano una volta sola.
+            val records = db.personalRecordRepository(Clock.fixed(T0.plusSeconds(10 * 86_400), ZoneOffset.UTC))
+            records.recalculateIfOutdated()
+            assertFalse("Il primo allenamento non ha nulla da superare", db.workoutSessionDao().getSession(1)!!.hasPersonalRecord)
+            val second = db.workoutSessionDao().getSession(2)!!
+            assertTrue(second.hasPersonalRecord)
+            assertEquals(
+                listOf(SessionRecordKind.MAX_WEIGHT, SessionRecordKind.ESTIMATED_ONE_REP_MAX),
+                second.personalRecords.map { it.kind },
+            )
+            assertEquals(
+                PersonalRecordRepository.RULES_VERSION.toString(),
+                db.personalRecordDao().getMetadata(AppMetadataEntity.KEY_PERSONAL_RECORDS_VERSION),
+            )
+            assertEquals("Già aggiornati: il secondo avvio non riscrive nulla", 0, records.recalculateAll())
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun SportDatabase.tableNames(): List<String> =
+        openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+
+    /** Esercizio di catalogo con le colonne dello schema v3–v6. */
+    private fun insertCatalogExercise(db: SQLiteDatabase, id: String, name: String, trackingType: String, catalogVersion: Int) {
+        val now = T0.toEpochMilli()
+        db.execSQL(
+            """
+            INSERT INTO exercises (id, name, name_en, aliases, search_text, equipment, primary_muscle,
+                primary_muscle_group, tracking_type, category, mechanic, force, level, is_unilateral, instructions,
+                key_points, common_mistakes, content_locale, supports_machine_setup, setup_param_hints,
+                default_rest_seconds, is_custom, is_favorite, is_hidden, is_retired, catalog_version,
+                created_at, updated_at)
+            VALUES ('$id', '$name', '$name', '[]', '$name', 'CARDIO_MACHINE', 'CARDIO', 'CARDIO_FULL_BODY', '$trackingType',
+                'STRENGTH', NULL, NULL, 'BEGINNER', 0, '[]', '[]', '[]', 'it', 0, '[]', 60, 0, 0, 0, 0, $catalogVersion, $now, $now)
+            """.trimIndent(),
+        )
     }
 
     /** Crea il database esattamente come lo creava la versione 1 dell'app (dallo schema esportato). */

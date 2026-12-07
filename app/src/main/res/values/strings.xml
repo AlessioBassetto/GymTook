@@ -6,7 +6,7 @@
     <string name="nav_routines">Schede</string>
     <string name="nav_exercises">Esercizi</string>
     <string name="nav_progress">Progressi</string>
-    <string name="nav_nutrition">Dieta</string>
+    <string name="nav_calendar">Calendario</string>
     <string name="action_back">Indietro</string>
 
     <!-- Tastierino -->
@@ -337,16 +337,6 @@
     <string name="session_cancel">Annulla</string>
     <string name="session_no_sets">Nessuna serie completata</string>
 
-    <!-- Dieta -->
-    <string name="nutrition_today">Oggi · %1$s</string>
-    <string name="nutrition_calories">Calorie</string>
-    <string name="nutrition_protein">Proteine</string>
-    <string name="nutrition_carbs">Carboidrati</string>
-    <string name="nutrition_fat">Grassi</string>
-    <string name="nutrition_progress">%1$s / %2$s</string>
-    <string name="nutrition_mark_consumed">Segna come consumato</string>
-    <string name="nutrition_mark_not_consumed">Segna come non consumato</string>
-
     <!-- Attrezzatura -->
     <string name="equipment_bodyweight">Corpo libero</string>
     <string name="equipment_dumbbell">Manubri</string>
@@ -406,7 +396,7 @@
     <string name="muscle_cardio">Cardio</string>
     <string name="muscle_full_body">Corpo intero</string>
 
-    <!-- Livello, meccanica, split, pasti, serie -->
+    <!-- Livello, meccanica, split, serie -->
     <string name="level_beginner">Principiante</string>
     <string name="level_intermediate">Intermedio</string>
     <string name="level_advanced">Avanzato</string>
@@ -417,12 +407,6 @@
     <string name="split_full_body">Full body</string>
     <string name="split_bro_split">Monofrequenza</string>
     <string name="split_custom">Personalizzata</string>
-    <string name="meal_breakfast">Colazione</string>
-    <string name="meal_morning_snack">Spuntino</string>
-    <string name="meal_lunch">Pranzo</string>
-    <string name="meal_afternoon_snack">Merenda</string>
-    <string name="meal_dinner">Cena</string>
-    <string name="meal_other">Altro pasto</string>
     <string name="set_type_warmup">Riscaldamento</string>
     <string name="set_type_working">Allenante</string>
     <string name="set_type_drop">Drop set</string>
@@ -563,7 +547,7 @@
     <string name="settings_rpe">RPE</string>
     <string name="settings_rir">RIR</string>
     <string name="settings_data">I tuoi dati</string>
-    <string name="settings_data_hint">Tutto resta su questo telefono. Il backup è un file con schede, allenamenti, regolazioni, peso, dieta, esercizi personalizzati e impostazioni; i video personali non sono inclusi.</string>
+    <string name="settings_data_hint">Tutto resta su questo telefono. Il backup è un file con schede, allenamenti, regolazioni, peso, esercizi personalizzati e impostazioni; i video personali non sono inclusi.</string>
     <string name="settings_export">Esporta backup</string>
     <string name="settings_restore">Ripristina da backup</string>
     <string name="settings_exported">Backup salvato: %1$s, %2$s</string>
@@ -580,18 +564,6 @@
         <item quantity="one">%d pesata</item>
         <item quantity="other">%d pesate</item>
     </plurals>
-    <plurals name="count_diary_entries">
-        <item quantity="one">%d voce del diario alimentare</item>
-        <item quantity="other">%d voci del diario alimentare</item>
-    </plurals>
-    <plurals name="count_user_foods">
-        <item quantity="one">%d piatto o ricetta personale</item>
-        <item quantity="other">%d piatti e ricette personali</item>
-    </plurals>
-    <plurals name="count_diet_plans">
-        <item quantity="one">%d piano alimentare</item>
-        <item quantity="other">%d piani alimentari</item>
-    </plurals>
     <plurals name="count_custom_exercises">
         <item quantity="one">%d esercizio personalizzato</item>
         <item quantity="other">%d esercizi personalizzati</item>
@@ -600,7 +572,7 @@
     <string name="settings_restore_failed">Ripristino non riuscito: i dati non sono stati modificati</string>
     <string name="settings_invalid_file">Il file scelto non è un backup di questa app, oppure è di una versione più recente</string>
     <string name="settings_restore_title">Ripristinare il backup?</string>
-    <string name="settings_restore_contents">%1$s, %2$s, %3$s, %4$s, %5$s, %6$s e %7$s.</string>
+    <string name="settings_restore_contents">%1$s, %2$s, %3$s e %4$s.</string>
     <string name="settings_restore_dated">Backup del %1$s:</string>
     <string name="settings_restore_warning">Sostituisce tutti i dati attuali di questo telefono. I video personali restano.</string>
     <string name="settings_restore_confirm">Ripristina</string>
@@ -608,77 +580,6 @@
     <string name="settings_about">Informazioni</string>
     <string name="settings_version">Versione %1$s</string>
     <string name="settings_offline">Funziona senza connessione: nessun account, nessun dato inviato a server.</string>
-
-    <!-- Piani alimentari -->
-    <string name="diet_plans">Piani alimentari</string>
-    <string name="diet_plans_open">I tuoi piani</string>
-    <string name="diet_edit_plan">Modifica piano</string>
-    <string name="diet_new_plan">Nuovo piano</string>
-    <string name="diet_create_plan">Crea un piano</string>
-    <string name="diet_plan_name">Nome del piano</string>
-    <string name="diet_plan_default_name">Il mio piano</string>
-    <string name="diet_rename">Rinomina piano</string>
-    <string name="diet_create">Crea</string>
-    <string name="diet_save">Salva</string>
-    <string name="diet_cancel">Annulla</string>
-    <string name="diet_delete">Elimina</string>
-    <string name="diet_active">Attivo</string>
-    <string name="diet_set_active">Imposta come attivo</string>
-    <string name="diet_active_hint">Piano attivo: i suoi pasti compaiono ogni giorno in Dieta.</string>
-    <string name="diet_inactive_hint">Piano non attivo: in Dieta compare il piano attivo.</string>
-    <string name="diet_duplicate">Duplica</string>
-    <string name="diet_duplicate_title">Duplica piano</string>
-    <string name="diet_copy_name">%1$s (copia)</string>
-    <string name="diet_delete_plan">Elimina piano</string>
-    <string name="diet_delete_title">Eliminare «%1$s»?</string>
-    <string name="diet_delete_plan_message">Pasti, alimenti e spunte del piano verranno cancellati.</string>
-    <string name="diet_more_options">Opzioni piano</string>
-    <string name="diet_targets">Obiettivi giornalieri</string>
-    <string name="diet_targets_empty">Nessun obiettivo: tocca per fissare calorie e macro.</string>
-    <string name="diet_targets_edit">Modifica obiettivi</string>
-    <string name="diet_plan_total">Nel piano</string>
-    <string name="diet_target_short">Obiettivo</string>
-    <string name="diet_kcal_label">Calorie (kcal)</string>
-    <string name="diet_protein_label">Proteine (g)</string>
-    <string name="diet_carbs_label">Carboidrati (g)</string>
-    <string name="diet_fat_label">Grassi (g)</string>
-    <string name="diet_protein_short">Proteine</string>
-    <string name="diet_carbs_short">Carbo</string>
-    <string name="diet_fat_short">Grassi</string>
-    <string name="diet_macros_kcal">Dai macro: %1$s kcal</string>
-    <string name="diet_use_value">Usa</string>
-    <string name="diet_add_meal">Aggiungi pasto</string>
-    <string name="diet_meal_new">Nuovo pasto</string>
-    <string name="diet_meal_type">Tipo di pasto</string>
-    <string name="diet_meal_name">Nome (facoltativo)</string>
-    <string name="diet_meal_time">Orario (es. 7:30)</string>
-    <string name="diet_meal_time_error">Orario non valido</string>
-    <string name="diet_meal_edit">Modifica pasto</string>
-    <string name="diet_meal_move_up">Sposta su</string>
-    <string name="diet_meal_move_down">Sposta giù</string>
-    <string name="diet_meal_delete">Elimina pasto</string>
-    <string name="diet_meal_delete_message">Il pasto e i suoi alimenti verranno cancellati.</string>
-    <string name="diet_meal_options">Opzioni di %1$s</string>
-    <string name="diet_meal_empty">Nessun alimento</string>
-    <string name="diet_add_item">Aggiungi alimento</string>
-    <string name="diet_item_new">Nuovo alimento</string>
-    <string name="diet_item_edit">Modifica alimento</string>
-    <string name="diet_item_name">Alimento</string>
-    <string name="diet_item_quantity">Quantità</string>
-    <string name="diet_item_unit">Unità</string>
-    <string name="diet_item_notes">Note o alternative</string>
-    <string name="diet_item_delete">Elimina alimento</string>
-    <string name="diet_number_error">Numero non valido</string>
-    <string name="diet_notes">Note</string>
-    <string name="diet_notes_empty">Integrazione, idratazione, indicazioni del nutrizionista…</string>
-    <string name="diet_macros_line">%1$s kcal · P %2$s · C %3$s · G %4$s</string>
-    <plurals name="diet_meals_count">
-        <item quantity="one">%d pasto</item>
-        <item quantity="other">%d pasti</item>
-    </plurals>
-    <string name="diet_plans_empty_title">Nessun piano alimentare</string>
-    <string name="diet_plans_empty_message">Crea un piano: colazione, spuntini, pranzo e cena sono già pronti da riempire con alimenti e quantità.</string>
-    <string name="diet_not_found">Piano non trovato</string>
 
     <!-- Aggiornamento in-app (GitHub Releases) -->
     <string name="update_available_title">Aggiornamento disponibile</string>
@@ -819,80 +720,71 @@
     <string name="treadmill_session_no_estimate">Calorie non stimate (manca il peso)</string>
     <string name="treadmill_best_session">Sessione con più calorie bruciate</string>
 
-    <!-- Dieta: diario, catalogo dei piatti e grammature -->
-    <string name="food_category_breakfast">Colazione e dolci fit</string>
-    <string name="food_category_first_courses">Primi e cereali</string>
-    <string name="food_category_meat">Secondi di carne</string>
-    <string name="food_category_fish">Secondi di pesce</string>
-    <string name="food_category_vegetarian">Vegetariani, legumi e uova</string>
-    <string name="food_category_sides">Contorni e verdure</string>
-    <string name="food_category_fruit_snacks">Frutta, snack e bevande</string>
-    <string name="food_category_other">Confezionati e altro</string>
-    <string name="food_per_100g">100 g = %1$s kcal · %2$s</string>
-    <string name="food_grams_label">Grammi</string>
-    <string name="food_add">Aggiungi</string>
-    <string name="food_entry_delete">Elimina dal diario</string>
-    <string name="food_entry_delete_named">Elimina %1$s</string>
-    <string name="food_entry_deleted">Eliminato</string>
-    <string name="food_macros_line">P %1$s g · C %2$s g · G %3$s g</string>
-    <string name="diary_previous_day">Giorno precedente</string>
-    <string name="diary_next_day">Giorno successivo</string>
-    <string name="diary_today">Oggi</string>
-    <string name="diary_no_targets">Nessun obiettivo: crea un piano per impostare calorie e macro.</string>
-    <string name="diary_set_targets">Imposta</string>
-    <string name="diary_add_to_meal">Aggiungi a %1$s</string>
-    <string name="diary_from_plan">Dal piano: %1$s</string>
-    <string name="food_added">Aggiunto: %1$s, %2$s a %3$s</string>
-    <string name="food_picker_title">Aggiungi a %1$s</string>
-    <string name="food_picker_totals">Pasto %1$s · Giorno %2$s</string>
-    <string name="food_create_menu">Crea piatto o ricetta</string>
-    <string name="food_new_food">Nuovo piatto</string>
-    <string name="food_new_recipe">Nuova ricetta</string>
-    <string name="food_search_hint">Cerca un piatto (pasta, pollo, yogurt…)</string>
-    <string name="food_filter_all">Tutti</string>
-    <string name="food_filter_mine">I miei</string>
-    <string name="food_no_results">Nessun piatto trovato.</string>
-    <string name="food_source_custom">Il mio piatto</string>
-    <string name="food_source_recipe">La mia ricetta</string>
-    <string name="food_source_off">Open Food Facts</string>
-    <string name="food_kcal_per_100g">%1$s kcal/100 g</string>
-    <string name="food_edit_named">Modifica %1$s</string>
-    <string name="food_online_results">Open Food Facts: «%1$s»</string>
-    <string name="food_online_none">Nessun prodotto con i valori nutrizionali.</string>
-    <string name="food_online_attribution">Dati da Open Food Facts (licenza ODbL), inseriti da volontari: confrontali con l\'etichetta.</string>
-    <string name="food_online_loading">Ricerca su Open Food Facts…</string>
-    <string name="food_online_failed">Ricerca online non riuscita: riprova tra poco.</string>
-    <string name="food_online_search">Cerca «%1$s» su Open Food Facts</string>
-    <string name="food_online_offline">Senza connessione: la ricerca su Open Food Facts torna disponibile appena sei online.</string>
-    <string name="food_editor_new_food">Nuovo piatto</string>
-    <string name="food_editor_edit_food">Modifica piatto</string>
-    <string name="food_editor_new_recipe">Nuova ricetta</string>
-    <string name="food_editor_edit_recipe">Modifica ricetta</string>
-    <string name="food_editor_name">Nome</string>
-    <string name="food_editor_category">Categoria</string>
-    <string name="food_editor_values_per_100g">Valori per 100 g</string>
-    <string name="food_editor_protein">Proteine (g)</string>
-    <string name="food_editor_carbs">Carboidrati (g)</string>
-    <string name="food_editor_fat">Grassi (g)</string>
-    <string name="food_editor_kcal">Calorie (kcal), facoltative</string>
-    <string name="food_editor_kcal_computed">Calcolate dai macronutrienti: %1$s kcal</string>
-    <string name="food_editor_portion">Porzione tipica (g)</string>
-    <string name="food_editor_ingredients">Ingredienti</string>
-    <string name="food_editor_remove_ingredient">Togli %1$s</string>
-    <string name="food_editor_add_ingredient">Aggiungi un ingrediente (cerca)</string>
-    <string name="food_editor_final_weight">Peso del piatto finito (g), facoltativo</string>
-    <string name="food_editor_final_weight_hint">Somma degli ingredienti: %1$s. Scrivi il peso da cotto se cambia (la pasta assorbe acqua, la carne cala).</string>
-    <string name="food_editor_recipe_per_100g">La ricetta, per 100 g</string>
-    <string name="food_editor_delete_food">Elimina piatto</string>
-    <string name="food_editor_delete_recipe">Elimina ricetta</string>
-    <string name="food_editor_delete_title">Eliminare «%1$s»?</string>
-    <string name="food_editor_delete_message">Non comparirà più nella ricerca; le voci del diario già inserite restano.</string>
-
     <!-- Regolazione dedicata del tapis roulant -->
     <string name="treadmill_setup_title">Regolazione tapis roulant</string>
     <string name="treadmill_setup_incline" formatted="false">Pendenza (%)</string>
     <string name="treadmill_setup_speed">Velocità (km/h)</string>
     <string name="treadmill_setup_step">%1$s di %2$s</string>
     <string name="treadmill_setup_out_of_range">Valore fra %1$s e %2$s</string>
+
+    <!-- Calendario della costanza (heatmap annuale) -->
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_subtitle">La tua costanza, giorno per giorno</string>
+    <plurals name="calendar_streak_weeks">
+        <item quantity="one">%d settimana di fila</item>
+        <item quantity="other">%d settimane di fila</item>
+    </plurals>
+    <plurals name="calendar_streak_days">
+        <item quantity="one">%d giorno di allenamento nella serie</item>
+        <item quantity="other">%d giorni di allenamento nella serie</item>
+    </plurals>
+    <string name="calendar_streak_keep_going">Allenati entro domenica per non interromperla.</string>
+    <string name="calendar_streak_empty_title">Nessuna serie in corso</string>
+    <string name="calendar_streak_empty">Allenati questa settimana per iniziarne una: conta ogni settimana con almeno un allenamento.</string>
+    <string name="calendar_legend_rest">Riposo</string>
+    <string name="calendar_legend_workout">Allenamento</string>
+    <string name="calendar_legend_record">Record</string>
+    <string name="calendar_view_year">Vista anno</string>
+    <string name="calendar_view_detail">Vista dettaglio</string>
+    <string name="calendar_hint">Pizzica con due dita per ingrandire, tocca un giorno blu o giallo per il riepilogo.</string>
+    <string-array name="calendar_months">
+        <item>Gen</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mag</item>
+        <item>Giu</item>
+        <item>Lug</item>
+        <item>Ago</item>
+        <item>Set</item>
+        <item>Ott</item>
+        <item>Nov</item>
+        <item>Dic</item>
+    </string-array>
+    <plurals name="calendar_workout_days">
+        <item quantity="one">%d giorno di allenamento</item>
+        <item quantity="other">%d giorni di allenamento</item>
+    </plurals>
+    <plurals name="calendar_record_days">
+        <item quantity="one">%d da record</item>
+        <item quantity="other">%d da record</item>
+    </plurals>
+    <string name="calendar_year_summary">%1$s · %2$s</string>
+    <string name="calendar_year_description">Anno %1$d: %2$s, %3$s</string>
+    <string name="calendar_day_title">%1$s %2$d</string>
+    <string name="calendar_day_record">Giorno da record</string>
+    <string name="calendar_day_workout">Giorno di allenamento</string>
+    <string name="calendar_session_time">%1$s – %2$s</string>
+    <string name="calendar_session_duration">Durata</string>
+    <string name="calendar_session_calories">Calorie</string>
+    <string name="calendar_session_calories_unknown">Non stimate</string>
+    <plurals name="calendar_records_title">
+        <item quantity="one">%d record personale battuto</item>
+        <item quantity="other">%d record personali battuti</item>
+    </plurals>
+    <string name="calendar_record_max_weight">Carico massimo %1$s (prima %2$s)</string>
+    <string name="calendar_record_one_rep_max">1RM stimato %1$s (prima %2$s)</string>
+    <string name="calendar_record_treadmill">Calorie bruciate %1$s (prima %2$s)</string>
+    <string name="calendar_open_session">Apri allenamento</string>
 
 </resources>

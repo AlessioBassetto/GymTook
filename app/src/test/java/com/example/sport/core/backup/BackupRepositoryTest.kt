@@ -5,10 +5,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.sport.core.data.CustomExerciseDraft
 import com.example.sport.core.data.CustomExerciseRepository
-import com.example.sport.core.data.DietPlanRepository
-import com.example.sport.core.data.DietTargets
 import com.example.sport.core.data.LoggedSet
-import com.example.sport.core.data.MealItemInput
 import com.example.sport.core.data.ProgressRepository
 import com.example.sport.core.data.WorkoutRepository
 import com.example.sport.core.data.logSession
@@ -18,17 +15,6 @@ import com.example.sport.core.database.T0
 import com.example.sport.core.database.expectThrows
 import com.example.sport.core.database.seed.AssetExerciseCatalogSource
 import com.example.sport.core.database.seed.ExerciseCatalogSeeder
-import com.example.sport.core.database.seed.AssetFoodCatalogSource
-import com.example.sport.core.database.seed.FoodCatalogSeeder
-import com.example.sport.core.data.food.FoodRepository
-import com.example.sport.core.data.food.OpenFoodFactsClient
-import com.example.sport.core.data.food.OpenFoodFactsConfig
-import com.example.sport.core.data.food.RecipeIngredientDraft
-import com.example.sport.core.data.food.nutrients
-import com.example.sport.core.data.food.per100g
-import com.example.sport.core.model.FoodCategory
-import com.example.sport.core.model.MealType
-import okhttp3.OkHttpClient
 import com.example.sport.core.media.UserVideoStore
 import com.example.sport.core.model.EffortScale
 import com.example.sport.core.model.Muscle
@@ -41,6 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,8 +55,6 @@ class BackupRepositoryTest : DatabaseTest() {
     private lateinit var target: SportDatabase
     private lateinit var targetSettings: SettingsRepository
     private lateinit var targetBackup: BackupRepository
-    private lateinit var porridgeId: String
-    private lateinit var recipeId: String
 
     @Before
     fun setUp() = runTest {
@@ -79,11 +69,6 @@ class BackupRepositoryTest : DatabaseTest() {
             clock = Clock.fixed(T0, ZoneOffset.UTC),
             applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         ).seedIfNeeded()
-        // Catalogo dei piatti su entrambi i telefoni (è nell'app, non nel backup).
-        listOf(db, target).forEach { database ->
-            FoodCatalogSeeder(database.foodDao(), AssetFoodCatalogSource(context, Dispatchers.IO), Clock.fixed(T0, ZoneOffset.UTC), CoroutineScope(SupervisorJob() + Dispatchers.IO))
-                .seedIfNeeded()
-        }
         targetSettings = testSettingsRepository(context.filesDir)
         targetBackup = BackupRepository(target, targetSettings, target.calorieRepository(clock), clock, Dispatchers.IO)
     }
@@ -93,7 +78,7 @@ class BackupRepositoryTest : DatabaseTest() {
         target.close()
     }
 
-    /** Una settimana tipo: scheda, due allenamenti (uno con un esercizio personalizzato), pesate, dieta, preferito. */
+    /** Una settimana tipo: scheda, due allenamenti (uno con un esercizio personalizzato), pesate, preferito. */
     private suspend fun fillSource(): String {
         val workout = WorkoutRepository(db.workoutSessionDao(), db.machineSetupDao(), db.calorieRepository(clock), clock)
         val custom = CustomExerciseRepository(db.exerciseDao(), UserVideoStore(File(context.filesDir, "backup-videos"), context, Dispatchers.IO), clock)
@@ -106,17 +91,6 @@ class BackupRepositoryTest : DatabaseTest() {
         val progress = ProgressRepository(db.workoutSessionDao(), db.bodyWeightDao(), db.progressDao(), db.exerciseDao(), db.calorieRepository(laterClock), laterClock)
         progress.saveBodyWeight(today, 80.4)
         progress.saveBodyWeight(today.plusDays(1), 80.1)
-        val diet = DietPlanRepository(db, clock)
-        val planId = diet.createPlan("Massa")
-        diet.updateTargets(planId, DietTargets(2800, 180.0, 350.0, 80.0))
-        diet.addItem(diet.observePlan(planId).first()!!.orderedMeals.first().meal.id, MealItemInput("Avena", 80.0, "g", proteinG = 10.0, carbsG = 54.0, fatG = 6.0))
-        // Diario a grammi con un piatto e una ricetta dell'utente.
-        val foods = FoodRepository(db.foodDao(), OpenFoodFactsClient(OkHttpClient(), OpenFoodFactsConfig("http://127.0.0.1:9/", "Sport/test"), Dispatchers.IO), clock)
-        porridgeId = foods.saveCustomFood(null, "Porridge della casa", FoodCategory.BREAKFAST_SWEETS, null, 10.0, 20.0, 5.0, 250.0)
-        val pasta = foods.food("cat:pasta_secca_cruda")!!
-        recipeId = foods.saveRecipe(null, "Pasta al tonno", FoodCategory.FIRST_COURSES, listOf(RecipeIngredientDraft(pasta.id, pasta.name, 80.0, pasta.per100g)))
-        foods.addEntry(today, MealType.LUNCH, foods.food(recipeId)!!, 200.0)
-        foods.addEntry(today, MealType.BREAKFAST, foods.food("cat:banana")!!, 120.0)
         settings.setWeightUnit(WeightUnit.LB)
         settings.setEffortScale(EffortScale.RIR)
         return customId
@@ -129,7 +103,7 @@ class BackupRepositoryTest : DatabaseTest() {
 
         val file = targetBackup.parse(json)
         val summary = targetBackup.restore(file)
-        assertEquals(BackupSummary(sessions = 2, routines = 1, bodyWeights = 2, dietPlans = 1, customExercises = 1, diaryEntries = 2, userFoods = 2), summary)
+        assertEquals(BackupSummary(sessions = 2, routines = 1, bodyWeights = 2, customExercises = 1), summary)
 
         val sessions = target.workoutSessionDao().observeCompletedSessionSummaries(10).first()
         assertEquals(2, sessions.size)
@@ -138,16 +112,8 @@ class BackupRepositoryTest : DatabaseTest() {
         assertEquals(listOf(Muscle.QUADRICEPS), target.exerciseDao().getMuscles(customId).map { it.muscle })
         assertTrue(target.exerciseDao().getById("barbell_bench_press")!!.isFavorite)
         assertEquals(80.4, target.bodyWeightDao().getByDate(today)!!.weightKg, 0.0)
-        val plan = target.dietDao().observeActivePlanWithMeals().first()!!
-        assertEquals(2800, plan.plan.targetCaloriesKcal)
-        assertEquals(310.0, plan.orderedMeals.first().orderedItems.single().caloriesKcal!!, 0.0)
         assertEquals(WeightUnit.LB, targetSettings.current().weightUnit)
         assertEquals(EffortScale.RIR, targetSettings.current().effortScale)
-        assertEquals(165.0, target.foodDao().getFood(porridgeId)!!.kcalPer100g, 1e-9)
-        assertEquals(1, target.foodDao().getIngredients(recipeId).size)
-        val diary = target.foodDao().observeEntries(today).first()
-        assertEquals(listOf(200.0, 120.0), diary.map { it.grams })
-        assertEquals("200 g della ricetta (solo pasta: 353 kcal/100 g)", 706.0, diary.first().nutrients.kcal, 1e-6)
 
         // Il backup del secondo telefono è identico (stesse righe, stesse colonne).
         assertEquals(json.withoutTimestamp(), targetBackup.export().withoutTimestamp())
@@ -185,6 +151,31 @@ class BackupRepositoryTest : DatabaseTest() {
         expectThrows<InvalidBackupException> { targetBackup.restore(broken) }
         assertEquals(90.0, target.bodyWeightDao().getByDate(today.minusDays(30))!!.weightKg, 0.0)
         assertTrue(target.workoutSessionDao().observeCompletedSessionSummaries(10).first().isEmpty())
+    }
+
+    @Test
+    fun backupFromVersion105_withTheDiet_restoresEverythingElse() = runTest {
+        fillSource()
+        // Un backup della 1.0.5 (schema v6) aveva anche le tabelle della dieta, ormai rimossa.
+        val current = Json.parseToJsonElement(backup.export()).jsonObject
+        val legacyTables = JsonObject(
+            current.getValue("tables").jsonObject + mapOf(
+                "diet_plans" to JsonArray(listOf(buildJsonObject { put("id", JsonPrimitive(1)); put("name", JsonPrimitive("Massa")) })),
+                "meals" to JsonArray(emptyList()),
+                "meal_items" to JsonArray(emptyList()),
+                "meal_logs" to JsonArray(emptyList()),
+                "food_items" to JsonArray(listOf(buildJsonObject { put("id", JsonPrimitive("custom:1")); put("source", JsonPrimitive("CUSTOM")) })),
+                "food_recipe_ingredients" to JsonArray(emptyList()),
+                "meal_entries" to JsonArray(listOf(buildJsonObject { put("id", JsonPrimitive(1)); put("grams", JsonPrimitive(200.0)) })),
+            ),
+        )
+        val legacy = JsonObject(current + mapOf("schemaVersion" to JsonPrimitive(6), "tables" to legacyTables)).toString()
+
+        val summary = targetBackup.restore(targetBackup.parse(legacy))
+
+        assertEquals(BackupSummary(sessions = 2, routines = 1, bodyWeights = 2, customExercises = 1), summary)
+        assertEquals(2, target.workoutSessionDao().observeCompletedSessionSummaries(10).first().size)
+        assertEquals(80.4, target.bodyWeightDao().getByDate(today)!!.weightKg, 0.0)
     }
 
     private fun String.withoutTimestamp() = lines().filterNot { "exportedAt" in it }.joinToString("\n")

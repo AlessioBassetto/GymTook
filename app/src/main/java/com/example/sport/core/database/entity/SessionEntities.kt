@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.sport.core.model.MachineSetupParam
+import com.example.sport.core.model.SessionRecord
 import com.example.sport.core.model.SessionStatus
 import com.example.sport.core.model.SetType
 import java.time.Instant
@@ -73,6 +74,18 @@ data class WorkoutSessionEntity(
      */
     @ColumnInfo(name = "calories_burned")
     val caloriesBurned: Int? = null,
+
+    /**
+     * Almeno un record personale battuto rispetto a tutti gli allenamenti precedenti (giorno giallo
+     * del calendario). Dato derivato come [caloriesBurned]: lo riscrive `PersonalRecordRepository`
+     * ogni volta che lo storico cambia (fine allenamento, correzioni, eliminazioni, pesate).
+     */
+    @ColumnInfo(name = "has_personal_record", defaultValue = "0")
+    val hasPersonalRecord: Boolean = false,
+
+    /** I record battuti in questo allenamento (vuota se [hasPersonalRecord] è false). */
+    @ColumnInfo(name = "personal_records", defaultValue = "[]")
+    val personalRecords: List<SessionRecord> = emptyList(),
 )
 
 /**

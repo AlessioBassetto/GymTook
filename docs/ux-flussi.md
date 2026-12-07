@@ -20,7 +20,7 @@ flowchart TD
         S[Schede]
         E[Esercizi]
         P[Progressi]
-        D[Dieta]
+        C[Calendario]
     end
 
     T -->|Inizia allenamento| L[Workout Logger<br/>a tutto schermo]
@@ -56,9 +56,8 @@ flowchart TD
     SH --> ED
     ED -->|Progressi| CH
 
-    D --> DP[Editor piano alimentare]
-    D --> DL[Piani alimentari]
-    DL --> DP
+    C -->|tocco su un giorno blu o giallo| CD[Riepilogo del giorno<br/>durata, calorie, record]
+    CD -->|Apri allenamento| SH
     T -->|ingranaggio| ST[Impostazioni<br/>kg/lb, RPE/RIR, backup]
 ```
 
@@ -77,9 +76,8 @@ flowchart TD
 | Progressi | Peso corporeo | Profilo corporeo (altezza, anno di nascita, sesso biologico), periodo 1 mese–Tutto, grafico pesate + media mobile 7 giorni, statistiche, elenco pesate (modifica, elimina con Annulla) | 7 ✅ calorie ✅ |
 | Progressi | Esercizio | 1RM stimato / carico massimo / volume / ripetizioni per periodo, ultima e migliore, variazione, record di sempre, sessioni | 7 ✅ |
 | Progressi | Dettaglio allenamento | Data e orari, durata, serie, volume, calorie con il peso usato per la stima, serie per esercizio (R, D, C, RPE/RIR), "Elimina allenamento" | 7 ✅ |
-| Dieta | Oggi | Pasti del piano attivo con spunta, calorie e macro rispetto ai target; "Crea un piano" se manca, scorciatoie a editor e piani | 3 ✅ 8 ✅ |
-| Dieta | Piani alimentari | Elenco con piano attivo e kcal obiettivo, "Nuovo piano" | 8 ✅ |
-| Dieta | Editor piano | Obiettivi giornalieri a confronto con il totale del piano, pasti (tipo, nome, orario, sposta, elimina), alimenti con quantità e macro (kcal calcolate dai macro), note, attiva / duplica / elimina | 8 ✅ |
+| Calendario | Heatmap | Serie di settimane consecutive con la fiamma, legenda riposo / allenamento / record, anni dal più recente con i mesi allineati alle settimane e una colonna di 7 pallini (lun → dom) per settimana; Vista anno / Vista dettaglio e pizzico con due dita | calendario ✅ |
+| Calendario | Riepilogo del giorno | Per ogni allenamento: scheda, orari, durata, calorie e, nei giorni gialli, l'elenco dei record battuti con il valore precedente; "Apri allenamento" | calendario ✅ |
 | Oggi | Impostazioni | Unità di peso kg/lb, scala dello sforzo RPE/RIR, esporta e ripristina backup, versione | 8 ✅ |
 
 ## Regole di navigazione
@@ -158,38 +156,35 @@ flowchart TD
 - Record di sempre: la data è la **prima volta** che il valore è stato raggiunto; tocco = l'allenamento in cui è successo.
 
 ### 12. Correggere lo storico
-Record, volumi e grafici non sono salvati a parte: si calcolano dalle serie nel database, quindi ogni correzione li aggiorna da sola.
+Record, volumi e grafici non sono salvati a parte: si calcolano dalle serie nel database, quindi ogni correzione li aggiorna da sola. Calorie e record del calendario sono salvati sull'allenamento, ma ogni correzione li ricalcola subito.
 - **Allenamento sbagliato**: Storico → cestino sulla riga, oppure allenamento → menu ⋮ → **Elimina allenamento** → conferma.
 - **Serie sbagliata** (es. 1000 kg al posto di 100): allenamento → tocco sulla serie → **Correggi serie** (stessi campi del logger, nell'unità scelta) oppure **Elimina serie** con conferma. Eliminata l'ultima serie di un esercizio, l'esercizio esce dall'allenamento; rimasto vuoto, l'allenamento esce dallo storico.
 - **Record anomalo**: Progressi dell'esercizio → cestino sul record → conferma. Per carico massimo e 1RM si elimina la serie che lo ha stabilito, per il volume tutte le serie dell'esercizio in quell'allenamento; compare subito il record successivo.
 - **Azzerare un solo esercizio**: Progressi dell'esercizio → menu ⋮ → **Azzera storico esercizio**, oppure scheda esercizio → **Gestione dati**. Spariscono le sue serie da tutti gli allenamenti conclusi; schede, settaggi, altri esercizi e allenamento in corso restano.
 - Pesata sbagliata: tocco sulla riga per correggerla, cestino per eliminarla (**Annulla** nella barra in basso).
 
-### 13. Dieta: diario del giorno a grammi
-- **Dieta** è il diario del giorno (frecce per i giorni precedenti/successivi, **Oggi** per tornare): totali di calorie, proteine, carboidrati e grassi, poi i cinque pasti **Colazione, Spuntino, Pranzo, Merenda, Cena** con le calorie di ciascuno. Con un piano attivo i totali si confrontano con i suoi obiettivi e i pasti del piano compaiono nel pasto giusto, da spuntare come prima (contano nei totali); senza piano **Imposta** ne crea uno.
-- **Aggiungi a Pranzo** apre il **catalogo dei piatti**: 298 piatti italiani con i valori per 100 g (`assets/food/italian_dishes_catalog.json`: colazione e dolci fit, primi e cereali, carne, pesce, vegetariani/legumi/uova, contorni, frutta/snack/bevande), ricerca istantanea senza accenti né maiuscole ("ragu" trova "Pasta al ragù"), sinonimi ("nutella"), filtri per categoria e **I miei**. In alto il totale del pasto e del giorno, aggiornato a ogni aggiunta: si possono aggiungere più piatti di fila.
-- **Grammi**: tocco sul piatto → pannello con la porzione tipica, tastierino dell'app, −10 / +10 / +50 g e porzioni 50, 100, 150, 200 g; calorie e macro si ricalcolano mentre si scrive (Calorie = kcal per 100 g × grammi / 100). I chip dei pasti spostano il piatto in un altro pasto; **Aggiungi** lo mette nel diario.
-- **Correggere**: tocco sul piatto nel diario → stesso pannello con **Salva** ed **Elimina dal diario**; il cestino sulla riga elimina con un tocco (**Annulla** nella barra in basso). Le calorie non sono salvate: si calcolano dai grammi, quindi cambiano subito.
-- **Piatti e ricette personali** (pulsante **+** o in fondo ai risultati): un piatto con i valori per 100 g (senza calorie si calcolano dai macro, 4/4/9) oppure una **ricetta** fatta di ingredienti del catalogo con i loro grammi e, facoltativo, il peso del piatto finito; i valori per 100 g si calcolano da soli. Si modificano o eliminano dall'icona a matita in **I miei**; il diario già scritto non cambia.
-- **Open Food Facts** (con rete, solo su richiesta): se il piatto non c'è, **Cerca «…» su Open Food Facts** interroga il database aperto dei prodotti confezionati (si invia solo il testo cercato). Il prodotto scelto viene salvato e resta disponibile offline in **I miei**; i dati sono dei volontari (licenza ODbL) e conviene confrontarli con l'etichetta. Il servizio limita le ricerche (10 al minuto) e a volte risponde "occupato": l'app riprova due volte con attese crescenti, poi mostra "Ricerca online non riuscita".
-- Diario, piatti, ricette e prodotti salvati entrano nel backup; il catalogo resta nell'app.
+### 13. Calendario: la costanza a colpo d'occhio
+- **Calendario** (quinta voce della barra) mostra in alto la **serie di costanza**: la fiamma con le settimane consecutive (lunedì → domenica) con almeno un allenamento e i giorni di allenamento che contiene. In palestra il riposo fa parte del programma, quindi la serie si conta a settimane: se questa settimana non ci si è ancora allenati la serie resta viva, con l'invito "Allenati entro domenica per non interromperla".
+- **Legenda**: grigio scuro `#2C2C2E` riposo, blu `#0A84FF` allenamento, giallo `#FFD60A` record. I giorni ancora da vivere sono appena accennati.
+- **Griglia stile heatmap**: un anno sotto l'altro dal più recente (l'anno corrente c'è sempre), con giorni di allenamento e giorni da record dell'anno; ogni colonna è una settimana di 7 pallini dal lunedì (in alto) alla domenica, i mesi **Gen … Dic** stanno sopra la colonna che contiene il giorno 1. Un allenamento cade nel giorno in cui è iniziato (le 23:30 restano di quel giorno).
+- **Zoom**: **Vista anno** fa entrare tutte le settimane nella larghezza dello schermo, così si vedono più anni con uno scorrimento; **Vista dettaglio** ingrandisce le celle con il numero del giorno, il cerchio bianco su oggi e la colonna di oggi al centro; il nome del mese resta agganciato a sinistra finché le sue settimane sono visibili. In mezzo il **pizzico con due dita**, che ingrandisce attorno al punto tra le dita; con un dito si scorrono gli anni in verticale e le settimane in orizzontale (lo scorrimento orizzontale è comune a tutti gli anni, così le colonne restano allineate).
+- **Tocco su un giorno blu o giallo** → foglio dal basso con data e, per ogni allenamento del giorno, nome della scheda, orari, durata, calorie bruciate (o "Non stimate" senza pesate) e **Apri allenamento** per il dettaglio (anche per correggerlo o eliminarlo). Nei giorni gialli c'è l'elenco esatto dei record battuti con il valore precedente, nell'unità scelta: "Carico massimo 102,5 kg × 5 (prima 100 kg × 5)", "1RM stimato 119,6 kg (prima 116,7 kg)", "Calorie bruciate 320 kcal (prima 300 kcal)".
 
-| Diario | Grammi e calcolo live | Open Food Facts | Ricetta |
-|---|---|---|---|
-| ![Diario del giorno](screenshots/47-dieta-diario.png) | ![Pannello grammi](screenshots/48-dieta-grammi.png) | ![Prodotti online](screenshots/49-dieta-online.png) | ![Ricetta dagli ingredienti](screenshots/50-dieta-ricetta.png) |
+### 14. Record personali (giorni gialli)
+- Alla fine di ogni allenamento l'app confronta ogni esercizio con **tutto lo storico precedente**: la prima volta su un esercizio è il punto di partenza, non un record; eguagliare non è battere.
+- **Pesi** (esercizi a ripetizioni con carico, serie completate, senza riscaldamento): record se la serie più pesante supera il **carico massimo** di sempre, oppure lo eguaglia con **più ripetizioni** (più volume a parità di carico), oppure se il **1RM stimato** (Epley, fino a 12 ripetizioni) supera il migliore di sempre: 90 kg × 10 batte 100 kg × 3 anche con meno peso.
+- **Tapis roulant**: record se le calorie stimate della sessione superano il massimo di sempre. Servono le pesate: senza peso corporeo non c'è stima, quindi nemmeno record; la prima pesata li fa comparire.
+- I record sono salvati sull'allenamento (`has_personal_record` e l'elenco in `personal_records`) ma si **ricalcolano su tutto lo storico** a ogni cambiamento: eliminando l'allenamento del record, quello successivo che batteva il precedente diventa giallo; correggendo un 1000 kg in 100 kg sparisce il record falso e torna quello vero. Anche pesate e profilo corporeo ricalcolano i record del tapis roulant.
 
-### 14. Dieta: costruire il piano
-- Dieta → **Imposta** (senza piano) o l'elenco dei piani → nome già proposto → si apre l'editor con colazione, spuntino, pranzo, merenda e cena già pronti (orari 7:30–20:00). Il primo piano diventa attivo.
-- **Obiettivi giornalieri**: tocco sulla card → calorie e grammi di proteine, carboidrati e grassi; sotto, il totale dei pasti del piano per vedere subito cosa manca.
-- Pasto → **Aggiungi alimento**: nome, quantità con unità (chip g, ml, pz, cucchiaio), calorie e macro. Con i soli macro le calorie si calcolano (4/4/9 kcal per grammo) e "Usa" le copia nel campo. Numeri con virgola o punto.
-- Menu ⋮ del pasto: modifica (tipo, nome, orario "7:30", "730" o "13"), sposta su/giù, elimina con conferma. **Aggiungi pasto** per pre/post workout.
-- Menu ⋮ del piano: imposta come attivo, duplica (es. variante per i giorni di riposo), elimina (se era attivo si attiva il più recente rimasto). Le icone in Dieta aprono l'editor del piano attivo e l'elenco dei piani.
+| Vista anno | Vista dettaglio | Riepilogo di un giorno da record |
+|---|---|---|
+| ![Serie, legenda e anni](screenshots/51-calendario-anno.png) | ![Celle con il numero del giorno](screenshots/52-calendario-dettaglio.png) | ![Record battuti con il valore precedente](screenshots/53-calendario-giorno.png) |
 
 ### 15. Impostazioni e backup
 - Oggi → **ingranaggio** in alto a destra.
 - **Unità di peso**: chilogrammi o libbre. Il database resta in kg: logger, grafici, record, riepilogo e peso corporeo convertono solo la presentazione (in libbre il tastierino sale di 5 lb, il peso corporeo di 0,2 lb).
 - **Sforzo percepito**: RPE o RIR; la colonna si attiva dal menu ⋮ dell'esercizio nel logger.
-- **Esporta backup**: il selettore di sistema propone `sport-backup-AAAA-MM-GG.json` (schede, allenamenti, regolazioni, peso, dieta, esercizi personalizzati, preferiti, impostazioni; non i video). Nessun permesso di archiviazione.
+- **Esporta backup**: il selettore di sistema propone `sport-backup-AAAA-MM-GG.json` (schede, allenamenti, regolazioni, peso, profilo corporeo, esercizi personalizzati, preferiti, impostazioni; non i video). Nessun permesso di archiviazione. I backup delle versioni con la dieta si ripristinano ancora: la parte della dieta viene ignorata.
 - **Ripristina da backup**: si sceglie il file, l'app mostra data e contenuto e chiede conferma prima di sostituire i dati. Il ripristino è una transazione unica: un file incoerente non modifica nulla.
 
 ### 16. Aggiornamento in-app (solo build distribuite da GitHub)
@@ -283,10 +278,10 @@ Ogni schermata gestisce esplicitamente **caricamento**, **vuoto** (con spiegazio
 |---|---|---|---|---|
 | ![Foglio pesata pre-compilato](screenshots/17-registra-peso.png) | ![Pesate e media a 7 giorni](screenshots/18-peso-corporeo.png) | ![Esercizi e record](screenshots/19-progressi-panoramica.png) | ![1RM stimato dello squat](screenshots/20-progressi-esercizio.png) | ![Serie di un allenamento](screenshots/21-dettaglio-allenamento.png) |
 
-## Schermate di dieta, impostazioni e backup (emulatore Android 17, build release con R8, Fase 8)
+## Schermate di impostazioni e backup (emulatore Android 17, build release con R8, Fase 8)
 
-| Impostazioni | Editor del piano | Alimento | Logger in libbre con RIR | Ripristino |
-|---|---|---|---|---|
-| ![Unità, sforzo, backup](screenshots/22-impostazioni.png) | ![Obiettivi e totale del piano](screenshots/23-editor-dieta.png) | ![Calorie dai macro](screenshots/24-alimento.png) | ![Tastierino a passi di 5 lb](screenshots/25-logger-libbre-rir.png) | ![Conferma con il contenuto del backup](screenshots/26-ripristino-backup.png) |
+| Impostazioni | Logger in libbre con RIR | Ripristino |
+|---|---|---|
+| ![Unità, sforzo, backup](screenshots/22-impostazioni.png) | ![Tastierino a passi di 5 lb](screenshots/25-logger-libbre-rir.png) | ![Conferma con il contenuto del backup](screenshots/26-ripristino-backup.png) |
 
 Nota per i test JVM: in Robolectric un campo di testo dentro una finestra di dialogo impedisce a Compose di arrivare a riposo. I dialoghi con campi (`FormDialog`) si possono mostrare in linea con `LocalInlineDialogs`, solo nei test.

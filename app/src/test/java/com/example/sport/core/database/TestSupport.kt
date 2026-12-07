@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.sport.core.data.CalorieRepository
+import com.example.sport.core.data.PersonalRecordRepository
 import com.example.sport.core.database.entity.ExerciseSetEntity
 import com.example.sport.core.database.entity.RoutineExerciseEntity
 import com.example.sport.core.database.entity.WorkoutRoutineEntity
@@ -30,7 +31,11 @@ fun hoursAfterT0(hours: Long): Instant = T0.plus(Duration.ofHours(hours))
 
 /** Repository delle calorie sul database di test (stesso orologio dei repository che lo usano). */
 fun SportDatabase.calorieRepository(clock: Clock): CalorieRepository =
-    CalorieRepository(calorieDao(), bodyProfileDao(), bodyWeightDao(), clock)
+    CalorieRepository(calorieDao(), bodyProfileDao(), bodyWeightDao(), personalRecordRepository(clock), clock)
+
+/** Record personali sul database di test: li ricalcola ogni ricalcolo delle calorie. */
+fun SportDatabase.personalRecordRepository(clock: Clock): PersonalRecordRepository =
+    PersonalRecordRepository(personalRecordDao(), bodyWeightDao(), bodyProfileDao(), clock)
 
 /** Database Room in memoria con lo schema reale; un'istanza nuova per ogni test. */
 abstract class DatabaseTest {

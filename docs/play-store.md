@@ -7,7 +7,7 @@ Testi e risposte pronte per la Play Console. Le parti tra «» vanno completate 
 **Nome** (max 30): Sport – Diario di allenamento
 
 **Descrizione breve** (max 80):
-Registra serie e carichi in un tocco, segui i progressi e la dieta. Offline.
+Registra serie e carichi in un tocco, segui progressi e costanza. Offline.
 
 **Descrizione completa:**
 
@@ -33,8 +33,10 @@ Registra serie e carichi in un tocco, segui i progressi e la dieta. Offline.
 > • Record personali e storico degli allenamenti
 > • Peso corporeo con media mobile a 7 giorni
 >
-> **Dieta**
-> • Piano alimentare con pasti, alimenti e macro; spunta dei pasti della giornata
+> **Calendario**
+> • La tua costanza anno per anno: giorni di riposo, di allenamento e da record a colpo d'occhio
+> • Serie di settimane consecutive, zoom con due dita fino al singolo giorno
+> • Record personali rilevati da soli: carico massimo, 1RM stimato, calorie sul tapis roulant
 >
 > **I tuoi dati restano tuoi**
 > Nessun account, nessuna pubblicità. Tutto è salvato sul telefono e funziona senza connessione;
@@ -47,7 +49,7 @@ Registra serie e carichi in un tocco, segui i progressi e la dieta. Offline.
 - Grafica in primo piano 1024 × 500
 - Screenshot telefono (min. 2, consigliati 6–8, 9:16): usa `docs/screenshots/` — oggi (02), logger con
   tastierino (05), recupero (06), libreria (03), builder (13), progressi esercizio (20), peso
-  corporeo (18), editor della dieta (23), impostazioni (22).
+  corporeo (18), calendario (51, 53), impostazioni (22).
 
 ## Sicurezza dei dati
 
@@ -57,7 +59,7 @@ Registra serie e carichi in un tocco, segui i progressi e la dieta. Offline.
 | Dati crittografati in transito | Non applicabile (nessun dato utente trasmesso) |
 | Eliminazione dei dati | Disinstallando l'app o cancellandone i dati da Impostazioni di Android |
 
-Motivazione: allenamenti, peso, dieta, video e impostazioni restano nell'archivio privato dell'app.
+Motivazione: allenamenti, peso, video e impostazioni restano nell'archivio privato dell'app.
 La connessione serve solo a scaricare immagini e video degli esercizi dal server dei media (richieste
 anonime, senza dati dell'utente). Il backup è un file creato dall'utente con il selettore di sistema.
 
@@ -84,9 +86,9 @@ Il Play Store richiede un URL pubblico. Testo pronto da pubblicare (es. GitHub P
 
 > **Informativa sulla privacy – Sport**
 >
-> Sport non raccoglie, non trasmette e non vende dati personali. Allenamenti, misure, piani
-> alimentari, video ed impostazioni sono salvati solo sul dispositivo. L'app non richiede account e
-> non contiene pubblicità né strumenti di analisi.
+> Sport non raccoglie, non trasmette e non vende dati personali. Allenamenti, misure, video ed
+> impostazioni sono salvati solo sul dispositivo. L'app non richiede account e non contiene
+> pubblicità né strumenti di analisi.
 >
 > L'app si collega a Internet solo per scaricare immagini e video dimostrativi degli esercizi da
 > «indirizzo del server dei media»; le richieste non contengono dati dell'utente.

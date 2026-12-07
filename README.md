@@ -1,14 +1,14 @@
 # Sport – Diario di allenamento
 
-App Android nativa per la palestra: registra serie e carichi in un tocco, segue i progressi e il
-piano alimentare. Funziona senza connessione, senza account e senza pubblicità: i dati restano sul
+App Android nativa per la palestra: registra serie e carichi in un tocco, segue i progressi e la
+costanza. Funziona senza connessione, senza account e senza pubblicità: i dati restano sul
 telefono.
 
 - **Allenamento**: logger con tastierino dedicato, timer di recupero, regolazioni dei macchinari
 - **Schede**: builder con calendario settimanale, superserie, modelli pronti
 - **Esercizi**: oltre 700 esercizi con muscoli coinvolti ed esecuzione, più quelli personalizzati
 - **Progressi**: 1RM stimato, volume, record personali, peso corporeo
-- **Dieta**: piano con pasti, alimenti e macro
+- **Calendario**: heatmap della costanza con serie settimanale e giorni da record, zoom con due dita
 - **Backup** su file, chilogrammi o libbre, RPE o RIR
 
 ## Installazione

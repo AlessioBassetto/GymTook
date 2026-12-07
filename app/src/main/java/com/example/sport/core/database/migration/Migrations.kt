@@ -115,5 +115,41 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
     }
 }
 
+/**
+ * Tabelle della sezione Dieta (piani, pasti, spunte, catalogo dei piatti, ricette, diario), dalle
+ * figlie alle genitrici: nessuna tabella degli allenamenti le referenzia e loro non referenziano
+ * gli allenamenti, quindi eliminarle non tocca nient'altro.
+ */
+internal val REMOVED_DIET_TABLES: List<String> = listOf(
+    "meal_entries",
+    "food_recipe_ingredients",
+    "food_items",
+    "meal_logs",
+    "meal_items",
+    "meals",
+    "diet_plans",
+)
+
+/**
+ * v6 → v7 (Calendario al posto della Dieta):
+ * - eliminate le tabelle della dieta ([REMOVED_DIET_TABLES], con i loro indici) e la versione del
+ *   catalogo dei piatti in `app_metadata`;
+ * - `workout_sessions.has_personal_record` (0/1) e `workout_sessions.personal_records` (JSON dei
+ *   record battuti): dati derivati, li calcola `PersonalRecordRepository` al primo avvio dopo
+ *   l'aggiornamento (fino ad allora ogni allenamento risulta senza record).
+ *
+ * Allenamenti, serie, esercizi, schede, regolazioni, pesate e profilo corporeo restano identici.
+ * Gli statement devono coincidere con lo schema esportato in `app/schemas/.../7.json`.
+ */
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        REMOVED_DIET_TABLES.forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
+        db.execSQL("DELETE FROM `app_metadata` WHERE `key` = 'food_catalog_version'")
+
+        db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `has_personal_record` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `personal_records` TEXT NOT NULL DEFAULT '[]'")
+    }
+}
+
 /** Migrazioni scritte a mano, da registrare in ogni builder del database (app e test). */
-val MANUAL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+val MANUAL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

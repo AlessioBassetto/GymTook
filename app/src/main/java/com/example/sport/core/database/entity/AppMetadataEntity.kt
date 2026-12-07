@@ -15,6 +15,8 @@ data class AppMetadataEntity(
 ) {
     companion object {
         const val KEY_EXERCISE_CATALOG_VERSION = "exercise_catalog_version"
-        const val KEY_FOOD_CATALOG_VERSION = "food_catalog_version"
+
+        /** Versione delle regole con cui sono stati calcolati i record personali degli allenamenti. */
+        const val KEY_PERSONAL_RECORDS_VERSION = "personal_records_version"
     }
 }

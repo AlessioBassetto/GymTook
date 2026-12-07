@@ -48,14 +48,10 @@ import com.example.sport.core.ui.format.Formatters
 import com.example.sport.core.ui.format.LocalEffortScale
 import com.example.sport.core.ui.format.LocalWeightUnit
 import com.example.sport.core.ui.time.rememberTickingNow
+import com.example.sport.feature.calendar.CalendarScreen
 import com.example.sport.feature.exercises.ExerciseDetailScreen
 import com.example.sport.feature.exercises.ExerciseEditorScreen
 import com.example.sport.feature.exercises.ExerciseListScreen
-import com.example.sport.feature.nutrition.DietPlanEditorScreen
-import com.example.sport.feature.nutrition.DietPlansScreen
-import com.example.sport.feature.nutrition.FoodEditorScreen
-import com.example.sport.feature.nutrition.FoodPickerScreen
-import com.example.sport.feature.nutrition.NutritionScreen
 import com.example.sport.feature.progress.BodyWeightScreen
 import com.example.sport.feature.progress.ExerciseProgressScreen
 import com.example.sport.feature.progress.ProgressScreen
@@ -258,38 +254,8 @@ fun SportApp(
                     onOpenExercise = { navController.navigate(ExerciseDetailRoute(it)) },
                 )
             }
-            composable<NutritionRoute> {
-                NutritionScreen(
-                    onOpenPlans = { navController.navigate(DietPlansRoute) { launchSingleTop = true } },
-                    onEditPlan = { navController.navigate(DietPlanEditorRoute(it)) },
-                    onAddFood = { date, meal -> navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) },
-                )
-            }
-            composable<FoodPickerRoute> {
-                FoodPickerScreen(
-                    onBack = navController::popBackStack,
-                    onNewFood = { navController.navigate(FoodEditorRoute(recipe = false)) },
-                    onNewRecipe = { navController.navigate(FoodEditorRoute(recipe = true)) },
-                    onEditFood = { navController.navigate(FoodEditorRoute(foodId = it)) },
-                )
-            }
-            composable<FoodEditorRoute> {
-                FoodEditorScreen(onBack = navController::popBackStack)
-            }
-            composable<DietPlansRoute> {
-                DietPlansScreen(
-                    onBack = navController::popBackStack,
-                    onOpenPlan = { navController.navigate(DietPlanEditorRoute(it)) },
-                )
-            }
-            composable<DietPlanEditorRoute> {
-                DietPlanEditorScreen(
-                    onBack = navController::popBackStack,
-                    // La copia si apre al posto del piano corrente: indietro torna dove si era.
-                    onOpenPlan = { id ->
-                        navController.navigate(DietPlanEditorRoute(id)) { popUpTo<DietPlanEditorRoute> { inclusive = true } }
-                    },
-                )
+            composable<CalendarRoute> {
+                CalendarScreen(onOpenSession = { navController.navigate(SessionDetailRoute(it)) })
             }
             composable<SettingsRoute> {
                 SettingsScreen(onBack = navController::popBackStack)

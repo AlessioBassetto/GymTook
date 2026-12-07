@@ -7,8 +7,8 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.example.sport.core.data.CalorieRepository
+import com.example.sport.core.data.PersonalRecordRepository
 import com.example.sport.core.database.seed.ExerciseCatalogSeeder
-import com.example.sport.core.database.seed.FoodCatalogSeeder
 import com.example.sport.core.di.ApplicationScope
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +27,7 @@ class SportApplication : Application(), SingletonImageLoader.Factory, Configurat
     lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
-    lateinit var foodCatalogSeeder: FoodCatalogSeeder
+    lateinit var personalRecordRepository: PersonalRecordRepository
 
     @Inject
     lateinit var calorieRepository: CalorieRepository
@@ -40,8 +40,8 @@ class SportApplication : Application(), SingletonImageLoader.Factory, Configurat
         super.onCreate()
         // Installa/aggiorna il catalogo esercizi in background al primo avvio e dopo ogni update.
         exerciseCatalogSeeder.seedInBackground()
-        // Catalogo dei piatti italiani della dieta: stessa logica, versione separata.
-        foodCatalogSeeder.seedInBackground()
+        // Record personali (giorni gialli del calendario): al primo avvio dopo l'aggiornamento.
+        personalRecordRepository.recalculateIfOutdatedInBackground(applicationScope)
         // Allenamenti salvati prima delle calorie (schema v3) o senza pesate: stima appena possibile.
         calorieRepository.recalculateMissingInBackground(applicationScope)
     }

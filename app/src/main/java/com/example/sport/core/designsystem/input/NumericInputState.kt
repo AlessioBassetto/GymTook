@@ -47,9 +47,6 @@ data class NumericInputConfig(
          */
         val SpeedKmh = NumericInputConfig(allowDecimal = true, maxIntegerDigits = 2, maxDecimalDigits = 1, step = 0.5, min = 0.0, max = 30.0)
 
-        /** Grammatura di un alimento nel diario: grammi interi, +/- di 10 g, fino a 5 kg. */
-        val Grams = NumericInputConfig(allowDecimal = false, maxIntegerDigits = 4, maxDecimalDigits = 0, step = 10.0, min = 0.0, max = 5000.0)
-
         /** Tempo di corsa mm:ss fino a 99:59; +/- di un minuto. */
         val Clock = NumericInputConfig(allowDecimal = false, maxIntegerDigits = 4, maxDecimalDigits = 0, step = 60.0, min = 0.0, max = 5999.0, clock = true)
 

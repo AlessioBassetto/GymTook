@@ -63,7 +63,7 @@ immagini remote.
 4. **Bundle firmato**: `./gradlew :app:bundleRelease -Psport.update.repository=` → `app/build/outputs/bundle/release/app-release.aab`.
 5. **Prova della build ottimizzata** (R8 attivo): `./gradlew :app:installBenchmarkRelease` installa la
    variante minificata firmata con la chiave di debug; percorri i flussi principali (allenamento,
-   progressi, dieta, backup) prima di caricare il bundle.
+   progressi, calendario, backup) prima di caricare il bundle.
 6. Play Console → Test interno → carica l'`.aab`, poi promuovi a produzione.
 
 **Distribuzione da GitHub invece che dal Play Store:** l'app può aggiornarsi da sola dalle GitHub
@@ -77,5 +77,5 @@ bundle per il Play Store va invece compilato con `-Psport.update.repository=` (p
   ne richiede di proprie.
 - **Baseline profile**: il codice dell'app (`baseline-prof.txt`) e quello delle librerie vengono
   compilati in anticipo all'installazione; il generatore `:baselineprofile` percorre avvio, libreria
-  esercizi, progressi e dieta per un profilo su misura. `profileinstaller` lo installa anche nelle
+  esercizi, progressi e calendario per un profilo su misura. `profileinstaller` lo installa anche nelle
   installazioni fuori dallo Store.

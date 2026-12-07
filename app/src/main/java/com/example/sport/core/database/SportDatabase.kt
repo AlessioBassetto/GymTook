@@ -9,34 +9,27 @@ import androidx.room.TypeConverters
 import com.example.sport.core.database.converter.Converters
 import com.example.sport.core.database.dao.BodyProfileDao
 import com.example.sport.core.database.dao.BodyWeightDao
+import com.example.sport.core.database.dao.CalendarDao
 import com.example.sport.core.database.dao.CalorieDao
 import com.example.sport.core.database.dao.CatalogDao
-import com.example.sport.core.database.dao.DietDao
 import com.example.sport.core.database.dao.ExerciseDao
-import com.example.sport.core.database.dao.FoodDao
 import com.example.sport.core.database.dao.MachineSetupDao
 import com.example.sport.core.database.dao.MediaDao
+import com.example.sport.core.database.dao.PersonalRecordDao
 import com.example.sport.core.database.dao.ProgressDao
 import com.example.sport.core.database.dao.RoutineDao
 import com.example.sport.core.database.dao.WorkoutSessionDao
 import com.example.sport.core.database.entity.AppMetadataEntity
 import com.example.sport.core.database.entity.BodyProfileEntity
 import com.example.sport.core.database.entity.BodyWeightEntryEntity
-import com.example.sport.core.database.entity.DietPlanEntity
 import com.example.sport.core.database.entity.ExerciseEntity
 import com.example.sport.core.database.entity.ExerciseMediaEntity
 import com.example.sport.core.database.entity.ExerciseMuscleEntity
 import com.example.sport.core.database.entity.ExerciseUserVideoEntity
-import com.example.sport.core.database.entity.FoodItemEntity
-import com.example.sport.core.database.entity.FoodRecipeIngredientEntity
-import com.example.sport.core.database.entity.MealEntryEntity
 import com.example.sport.core.database.migration.MANUAL_MIGRATIONS
 import com.example.sport.core.database.migration.Migration1To2
 import com.example.sport.core.database.entity.ExerciseSetEntity
 import com.example.sport.core.database.entity.MachineSetupEntity
-import com.example.sport.core.database.entity.MealEntity
-import com.example.sport.core.database.entity.MealItemEntity
-import com.example.sport.core.database.entity.MealLogEntity
 import com.example.sport.core.database.entity.RoutineDayEntity
 import com.example.sport.core.database.entity.RoutineExerciseEntity
 import com.example.sport.core.database.entity.SessionExerciseEntity
@@ -65,18 +58,11 @@ import com.example.sport.core.database.entity.WorkoutSessionEntity
         SessionExerciseEntity::class,
         ExerciseSetEntity::class,
         BodyWeightEntryEntity::class,
-        DietPlanEntity::class,
-        MealEntity::class,
-        MealItemEntity::class,
-        MealLogEntity::class,
         AppMetadataEntity::class,
         ExerciseUserVideoEntity::class,
         BodyProfileEntity::class,
-        FoodItemEntity::class,
-        FoodRecipeIngredientEntity::class,
-        MealEntryEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = Migration1To2::class),
@@ -87,6 +73,8 @@ import com.example.sport.core.database.entity.WorkoutSessionEntity
         // v4 → v5 (tapis roulant): colonna exercise_sets.incline_percent, vedi MIGRATION_4_5.
         // v5 → v6 (tapis + dieta): exercise_sets.speed_kmh e le tabelle food_items,
         // food_recipe_ingredients e meal_entries, vedi MIGRATION_5_6.
+        // v6 → v7 (calendario): via tutte le tabelle della dieta, record personali sugli
+        // allenamenti, vedi MIGRATION_6_7.
     ],
 )
 @TypeConverters(Converters::class)
@@ -110,9 +98,9 @@ abstract class SportDatabase : RoomDatabase() {
 
     abstract fun calorieDao(): CalorieDao
 
-    abstract fun dietDao(): DietDao
+    abstract fun personalRecordDao(): PersonalRecordDao
 
-    abstract fun foodDao(): FoodDao
+    abstract fun calendarDao(): CalendarDao
 
     abstract fun mediaDao(): MediaDao
 

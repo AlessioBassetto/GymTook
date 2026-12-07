@@ -95,9 +95,13 @@ class ProgressRepository @Inject constructor(
 
     /**
      * Elimina un allenamento concluso (es. registrato per errore): record e grafici si ricalcolano.
-     * Le sue calorie spariscono con la riga, quindi anche i totali calorici.
+     * Le sue calorie spariscono con la riga, quindi anche i totali calorici; i record salvati sugli
+     * allenamenti successivi (calendario) si ricalcolano senza di lui.
      */
-    suspend fun deleteSession(sessionId: Long) = sessionDao.deleteSession(sessionId)
+    suspend fun deleteSession(sessionId: Long) {
+        sessionDao.deleteSession(sessionId)
+        calories.recalculate(sessionId)
+    }
 
     /**
      * Corregge una serie già registrata (es. 1000 kg al posto di 100). Record, volumi e grafici

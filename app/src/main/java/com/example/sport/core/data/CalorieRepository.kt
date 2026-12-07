@@ -1,17 +1,13 @@
 package com.example.sport.core.data
 
 import android.util.Log
-import com.example.sport.core.data.calories.BodyMetrics
-import com.example.sport.core.data.calories.CalorieExercise
 import com.example.sport.core.data.calories.CalorieSession
-import com.example.sport.core.data.calories.CalorieSet
 import com.example.sport.core.data.calories.WorkoutCalorieCalculator
 import com.example.sport.core.database.dao.BodyProfileDao
 import com.example.sport.core.database.dao.BodyWeightDao
 import com.example.sport.core.database.dao.CalorieDao
 import com.example.sport.core.database.entity.BodyProfileEntity
 import com.example.sport.core.database.entity.BodyWeightEntryEntity
-import com.example.sport.core.database.relation.CalorieSetRow
 import com.example.sport.core.database.relation.SessionCalories
 import com.example.sport.core.database.relation.SessionTimes
 import com.example.sport.core.model.BiologicalSex
@@ -41,12 +37,17 @@ import javax.inject.Singleton
  * - primo avvio dopo l'aggiornamento allo schema v4, ripristino di un backup → [recalculateMissing]
  *   / [recalculateAll].
  * Un allenamento eliminato sparisce con la sua riga: i totali calorici lo perdono da soli.
+ *
+ * Ogni ricalcolo chiude con quello dei record personali ([PersonalRecordRepository]): sono l'altro
+ * dato derivato dello storico e cambiano con gli stessi eventi. Per un allenamento eliminato basta
+ * [recalculate] con il suo id: le calorie non hanno nulla da fare, i record sì.
  */
 @Singleton
 class CalorieRepository @Inject constructor(
     private val calorieDao: CalorieDao,
     private val bodyProfileDao: BodyProfileDao,
     private val bodyWeightDao: BodyWeightDao,
+    private val records: PersonalRecordRepository,
     private val clock: Clock,
 ) {
     private val calculator = WorkoutCalorieCalculator()
@@ -78,17 +79,30 @@ class CalorieRepository @Inject constructor(
 
     // ------------------------------------------------------------------ Ricalcolo
 
-    /** Ricalcola le sessioni indicate (quelle non più concluse o eliminate vengono ignorate). */
-    suspend fun recalculate(sessionIds: Collection<Long>) = mutex.withLock {
-        val sessions = sessionIds.distinct().chunked(MAX_SQL_ARGS).flatMap { calorieDao.getCompletedSessionTimes(it) }
-        calorieDao.applyCalories(estimate(sessions))
+    /**
+     * Ricalcola le calorie delle sessioni indicate (quelle non più concluse o eliminate vengono
+     * ignorate), poi i record personali di tutto lo storico: una sessione aggiunta, corretta o
+     * eliminata cambia anche i record degli allenamenti successivi.
+     */
+    suspend fun recalculate(sessionIds: Collection<Long>) {
+        mutex.withLock {
+            val sessions = sessionIds.distinct().chunked(MAX_SQL_ARGS).flatMap { calorieDao.getCompletedSessionTimes(it) }
+            calorieDao.applyCalories(estimate(sessions))
+        }
+        records.recalculateAll()
     }
 
     suspend fun recalculate(sessionId: Long) = recalculate(listOf(sessionId))
 
-    /** Ricalcola tutto lo storico: dopo una pesata, una modifica del profilo o un ripristino. */
-    suspend fun recalculateAll() = mutex.withLock {
-        calorieDao.applyCalories(estimate(calorieDao.getCompletedSessionTimes()))
+    /**
+     * Ricalcola tutto lo storico: dopo una pesata, una modifica del profilo o un ripristino. Anche
+     * i record si ricalcolano: le calorie del tapis roulant dipendono dal peso e dal profilo.
+     */
+    suspend fun recalculateAll() {
+        mutex.withLock {
+            calorieDao.applyCalories(estimate(calorieDao.getCompletedSessionTimes()))
+        }
+        records.recalculateAll()
     }
 
     /**
@@ -125,31 +139,8 @@ class CalorieRepository @Inject constructor(
         bodyWeightDao.observeAll(),
         bodyProfileDao.observe(),
     ) { rows, weights, profile ->
-        rows.groupBy { it.set.sessionId }.map { (sessionId, sessionRows) ->
-            val startedAt = sessionRows.first().startedAt
-            val date = startedAt.atZone(clock.zone).toLocalDate()
-            val sets = sessionRows.map { it.set.toCalorieSet() }
-            val body = bodyWeightFor(date, weights)?.let { weight -> bodyMetrics(weight, profile, date) }
-            // Solo il tempo dell'esercizio: la stima non aggiunge recuperi né transizioni.
-            val activeSeconds = sets.sumOf { it.durationSeconds ?: 0 }
-            val estimate = body?.let {
-                calculator.estimate(it, CalorieSession(elapsed = Duration.ofSeconds(activeSeconds.toLong()), sets = sets))
-            }
-            ExerciseSessionCalories(
-                sessionId = sessionId,
-                performedAt = startedAt,
-                kcal = estimate?.totalKcal,
-                activeSeconds = estimate?.activeSeconds?.toInt() ?: activeSeconds,
-            )
-        }.sortedBy { it.performedAt }
+        estimateExerciseSessions(rows, weights, profile, clock.zone, calculator)
     }
-
-    private fun bodyMetrics(weightKg: Double, profile: BodyProfileEntity?, date: LocalDate) = BodyMetrics(
-        weightKg = weightKg,
-        heightCm = profile?.heightCm?.toDouble(),
-        ageYears = profile?.birthYear?.let { (date.year - it).coerceIn(MIN_AGE_YEARS, MAX_AGE_YEARS) },
-        sex = profile?.sex,
-    )
 
     /**
      * Calcolo vero e proprio: una query per le serie (a blocchi, per il limite di parametri
@@ -184,31 +175,6 @@ class CalorieRepository @Inject constructor(
         }
     }
 
-    private fun CalorieSetRow.toCalorieSet() = CalorieSet(
-        exercise = CalorieExercise(
-            id = exerciseId,
-            name = name,
-            nameEn = nameEn,
-            equipment = equipment,
-            primaryMuscle = primaryMuscle,
-            trackingType = trackingType,
-            category = category,
-            mechanic = mechanic,
-            force = force,
-            isUnilateral = isUnilateral,
-        ),
-        setType = setType,
-        weightKg = weightKg,
-        reps = reps,
-        durationSeconds = durationSeconds,
-        distanceMeters = distanceMeters,
-        rpe = rpe,
-        rir = rir,
-        plannedRestSeconds = restSeconds,
-        inclinePercent = inclinePercent,
-        speedKmh = speedKmh,
-    )
-
     companion object {
         private const val TAG = "CalorieRepository"
 
@@ -228,13 +194,3 @@ class CalorieRepository @Inject constructor(
             (weights.lastOrNull { !it.date.isAfter(date) } ?: weights.firstOrNull())?.weightKg
     }
 }
-
-/** Calorie di un esercizio in un allenamento (statistiche del tapis roulant). */
-data class ExerciseSessionCalories(
-    val sessionId: Long,
-    val performedAt: Instant,
-    /** Stima in kcal; null se non c'è ancora nessuna pesata. */
-    val kcal: Int?,
-    /** Tempo effettivo dell'esercizio, in secondi. */
-    val activeSeconds: Int,
-)

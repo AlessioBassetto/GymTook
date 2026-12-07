@@ -8,6 +8,32 @@ import com.example.sport.core.database.relation.ExerciseProgressPoint
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+/**
+ * Serie allenanti completate degli esercizi "peso × ripetizioni", in ordine cronologico. Una sola
+ * definizione per la schermata Progressi ([ProgressDao.observeCompletedWeightedSets]) e per i
+ * record del calendario ([PersonalRecordDao.getCompletedWeightedSets]): contano le stesse serie.
+ */
+internal const val COMPLETED_WEIGHTED_SETS_SQL = """
+        SELECT se.exercise_id AS exercise_id,
+               e.name AS exercise_name,
+               ws.id AS session_id,
+               ws.started_at AS performed_at,
+               es.weight_kg AS weight_kg,
+               es.reps AS reps,
+               es.id AS set_id
+        FROM exercise_sets es
+        INNER JOIN session_exercises se ON se.id = es.session_exercise_id
+        INNER JOIN workout_sessions ws ON ws.id = se.session_id
+        INNER JOIN exercises e ON e.id = se.exercise_id
+        WHERE ws.status = 'COMPLETED'
+          AND e.tracking_type = 'WEIGHT_REPS'
+          AND es.is_completed = 1
+          AND es.set_type != 'WARMUP'
+          AND es.weight_kg IS NOT NULL AND es.weight_kg > 0
+          AND es.reps IS NOT NULL AND es.reps > 0
+        ORDER BY ws.started_at ASC, se.position ASC, es.set_index ASC
+        """
+
 /** Query aggregate per i grafici di progressione. */
 @Dao
 interface ProgressDao {
@@ -55,28 +81,7 @@ interface ProgressDao {
      * Solo esercizi "peso × ripetizioni": nella zavorra il peso del corpo manca e nell'assistito
      * il carico è un aiuto, quindi record di carico e 1RM stimato sarebbero fuorvianti.
      */
-    @Query(
-        """
-        SELECT se.exercise_id AS exercise_id,
-               e.name AS exercise_name,
-               ws.id AS session_id,
-               ws.started_at AS performed_at,
-               es.weight_kg AS weight_kg,
-               es.reps AS reps,
-               es.id AS set_id
-        FROM exercise_sets es
-        INNER JOIN session_exercises se ON se.id = es.session_exercise_id
-        INNER JOIN workout_sessions ws ON ws.id = se.session_id
-        INNER JOIN exercises e ON e.id = se.exercise_id
-        WHERE ws.status = 'COMPLETED'
-          AND e.tracking_type = 'WEIGHT_REPS'
-          AND es.is_completed = 1
-          AND es.set_type != 'WARMUP'
-          AND es.weight_kg IS NOT NULL AND es.weight_kg > 0
-          AND es.reps IS NOT NULL AND es.reps > 0
-        ORDER BY ws.started_at ASC, se.position ASC, es.set_index ASC
-        """,
-    )
+    @Query(COMPLETED_WEIGHTED_SETS_SQL)
     fun observeCompletedWeightedSets(): Flow<List<CompletedSetRow>>
 
     /** L'esercizio compare in almeno una sessione conclusa (pulsante "Progressi" nella scheda). */

@@ -7,6 +7,7 @@ import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.sport.core.data.CalorieRepository
 import com.example.sport.core.database.SportDatabase
+import com.example.sport.core.database.migration.REMOVED_DIET_TABLES
 import com.example.sport.core.di.IoDispatcher
 import com.example.sport.core.settings.SettingsRepository
 import com.example.sport.core.settings.UserSettings
@@ -57,12 +58,7 @@ data class BackupSummary(
     val sessions: Int,
     val routines: Int,
     val bodyWeights: Int,
-    val dietPlans: Int,
     val customExercises: Int,
-    /** Voci del diario alimentare (piatti con grammatura). */
-    val diaryEntries: Int = 0,
-    /** Piatti, ricette e prodotti salvati dall'utente. */
-    val userFoods: Int = 0,
 )
 
 /** Il file non è un backup dell'app, è di una versione più recente o non è coerente. */
@@ -70,8 +66,7 @@ class InvalidBackupException(message: String, cause: Throwable? = null) : Except
 
 /**
  * Esportazione e ripristino di tutti i dati dell'utente: schede, allenamenti, regolazioni,
- * peso corporeo e profilo corporeo, piani alimentari, diario alimentare con piatti e ricette
- * dell'utente, esercizi personalizzati, preferiti e impostazioni.
+ * peso corporeo e profilo corporeo, esercizi personalizzati, preferiti e impostazioni.
  * Restano fuori il catalogo (è nell'app) e i video personali (file pesanti, solo su questo telefono).
  */
 @Singleton
@@ -100,8 +95,6 @@ class BackupRepository @Inject constructor(
                         "WHERE e.is_custom = 1 ORDER BY m.exercise_id",
                 ),
             )
-            // Del catalogo dieta entrano solo piatti, ricette e prodotti dell'utente.
-            put(FOOD_ITEMS, db.dump("SELECT * FROM food_items WHERE source != 'CATALOG' ORDER BY id"))
             USER_TABLES.forEach { table -> put(table, db.dump("SELECT * FROM $table")) }
         }
         val flags = db.query("SELECT id, is_favorite, is_hidden FROM exercises WHERE is_custom = 0 AND (is_favorite = 1 OR is_hidden = 1) ORDER BY id")
@@ -134,7 +127,7 @@ class BackupRepository @Inject constructor(
         if (file.schemaVersion > database.openHelper.readableDatabase.version) {
             throw InvalidBackupException("Backup di una versione più recente dell'app")
         }
-        val unknown = file.tables.keys - KNOWN_TABLES
+        val unknown = file.tables.keys - KNOWN_TABLES - REMOVED_TABLES
         if (unknown.isNotEmpty()) throw InvalidBackupException("Tabelle sconosciute: $unknown")
         return file
     }
@@ -143,10 +136,7 @@ class BackupRepository @Inject constructor(
         sessions = file.tables[SESSIONS].orEmpty().size,
         routines = file.tables[ROUTINES].orEmpty().size,
         bodyWeights = file.tables[BODY_WEIGHTS].orEmpty().size,
-        dietPlans = file.tables[DIET_PLANS].orEmpty().size,
         customExercises = file.tables[EXERCISES].orEmpty().size,
-        diaryEntries = file.tables[MEAL_ENTRIES].orEmpty().size,
-        userFoods = file.tables[FOOD_ITEMS].orEmpty().size,
     )
 
     /**
@@ -163,12 +153,7 @@ class BackupRepository @Inject constructor(
                     USER_TABLES.asReversed().forEach { db.delete(it, null, null) }
                     restoreCustomExercises(db, file)
                     restoreCatalogFlags(db, file.catalogFlags)
-                    restoreUserFoods(db, file)
                     USER_TABLES.forEach { table -> db.insertRows(table, file.tables[table].orEmpty()) }
-                    // Diario e ricette che puntano a un piatto del catalogo non più presente: il valore
-                    // copiato nella voce resta, si perde solo il collegamento.
-                    db.execSQL("UPDATE meal_entries SET food_item_id = NULL WHERE food_item_id IS NOT NULL AND food_item_id NOT IN (SELECT id FROM food_items)")
-                    db.execSQL("UPDATE food_recipe_ingredients SET ingredient_id = NULL WHERE ingredient_id IS NOT NULL AND ingredient_id NOT IN (SELECT id FROM food_items)")
                     // Riferimenti rotti (es. un esercizio che qui non esiste): si annulla tutto.
                     db.query("PRAGMA foreign_key_check").use { cursor ->
                         if (cursor.moveToFirst()) throw InvalidBackupException("Riferimento mancante nella tabella ${cursor.getString(0)}")
@@ -179,7 +164,8 @@ class BackupRepository @Inject constructor(
             }
         }
         settingsRepository.replace(file.settings)
-        // I backup precedenti alla v4 non hanno le calorie; quelli nuovi le ricalcolano con le pesate ripristinate.
+        // I backup precedenti alla v4 non hanno le calorie, quelli precedenti alla v7 i record: si
+        // ricalcolano entrambi con le serie e le pesate ripristinate.
         calories.recalculateAll()
         return summaryOf(file)
     }
@@ -204,17 +190,6 @@ class BackupRepository @Inject constructor(
             if (updated == 0) db.insert("exercises", SQLiteDatabase.CONFLICT_ABORT, values)
         }
         db.insertRows("exercise_muscles", file.tables[EXERCISE_MUSCLES].orEmpty())
-    }
-
-    /**
-     * Piatti, ricette e prodotti dell'utente: sostituiti da quelli del backup. Il catalogo italiano
-     * è nell'app e resta com'è (i backup non lo contengono). Un backup che contenesse righe del
-     * catalogo non le può sovrascrivere.
-     */
-    private fun restoreUserFoods(db: SupportSQLiteDatabase, file: BackupFile) {
-        db.delete(FOOD_ITEMS, "source != 'CATALOG'", null)
-        val rows = file.tables[FOOD_ITEMS].orEmpty().filter { (it["source"] as? JsonPrimitive)?.content != "CATALOG" }
-        db.insertRows(FOOD_ITEMS, rows)
     }
 
     private fun restoreCatalogFlags(db: SupportSQLiteDatabase, flags: List<CatalogFlag>) {
@@ -280,9 +255,6 @@ class BackupRepository @Inject constructor(
         private const val ROUTINES = "routines"
         private const val SESSIONS = "workout_sessions"
         private const val BODY_WEIGHTS = "body_weight_entries"
-        private const val DIET_PLANS = "diet_plans"
-        private const val FOOD_ITEMS = "food_items"
-        private const val MEAL_ENTRIES = "meal_entries"
 
         /** Tabelle interamente dell'utente, in ordine di dipendenza (genitori prima dei figli). */
         val USER_TABLES = listOf(
@@ -296,14 +268,14 @@ class BackupRepository @Inject constructor(
             "exercise_sets",
             BODY_WEIGHTS,
             "body_profile",
-            DIET_PLANS,
-            "meals",
-            "meal_items",
-            "meal_logs",
-            "food_recipe_ingredients",
-            MEAL_ENTRIES,
         )
 
-        private val KNOWN_TABLES = USER_TABLES.toSet() + EXERCISES + EXERCISE_MUSCLES + FOOD_ITEMS
+        private val KNOWN_TABLES = USER_TABLES.toSet() + EXERCISES + EXERCISE_MUSCLES
+
+        /**
+         * Tabelle della dieta, presenti nei backup fatti fino alla versione 1.0.5 (schema v6): la
+         * sezione non esiste più, quindi si ignorano e il resto del backup si ripristina normalmente.
+         */
+        private val REMOVED_TABLES = REMOVED_DIET_TABLES.toSet()
     }
 }
